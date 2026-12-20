@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Ask Jarvis from any terminal (Mac, Linux, Windows WSL, SSH sessions).
+#   export JARVIS_URL=https://jarvis.your-tailnet.ts.net   JARVIS_TOKEN=<token from setup>
+#   jarvis "what's on my mind today?"      jarvis -n "start a fresh topic"
+set -euo pipefail
+: "${JARVIS_URL:?set JARVIS_URL}" "${JARVIS_TOKEN:?set JARVIS_TOKEN}"
+new=false
+if [[ "${1:-}" == "-n" ]]; then new=true; shift; fi
+q="${*:-$(cat)}"
+python3 -c 'import json,sys; print(json.dumps({"q": sys.argv[1], "new": sys.argv[2] == "true"}))' "$q" "$new" |
+  curl -sS --fail-with-body -X POST "$JARVIS_URL/api/ask" \
+    -H "Authorization: Bearer $JARVIS_TOKEN" -H "Content-Type: application/json" --data-binary @-
+echo

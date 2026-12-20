@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>J.A.R.V.I.S.</title>
+<meta name="theme-color" content="#05080f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="login" class="screen" hidden>
+  <div class="login-card">
+    <div class="orb big"><span></span></div>
+    <h1>J.A.R.V.I.S.</h1>
+    <form id="login-form">
+      <input id="password" type="password" placeholder="Access code" autocomplete="current-password" autofocus>
+      <button type="submit">Unlock</button>
+      <p id="login-error" class="err"></p>
+    </form>
+  </div>
+</div>
+
+<div id="app" class="screen" hidden>
+  <aside id="sidebar">
+    <button id="new-chat" class="primary">+ New chat</button>
+    <select id="provider-pick" title="AI for new chats" hidden></select>
+    <button id="briefing">☀️ Briefing</button>
+    <div id="conv-list"></div>
+    <div class="side-foot">
+      <button id="show-memories">🧠 Memory</button>
+      <button id="toggle-tv">📺 TV mode</button>
+      <button id="show-siri">🎙 Siri</button>
+      <button id="show-devices">🔗 Devices</button>
+      <button id="logout">Lock</button>
+    </div>
+  </aside>
+
+  <main>
+    <header>
+      <button id="menu" aria-label="Conversations">☰</button>
+      <div class="brand"><div class="orb" id="orb"><span></span></div><b>J.A.R.V.I.S.</b><small id="model-label" class="muted"></small></div>
+      <div class="hdr-actions">
+        <button id="speak-toggle" title="Read replies aloud">🔈</button>
+        <button id="wake-toggle" title="Hands-free: say “Jarvis …”">👂</button>
+      </div>
+    </header>
+
+    <section id="messages" aria-live="polite">
+      <div class="empty" id="empty">
+        <div class="orb big"><span></span></div>
+        <p>Good to see you. What do you need?</p>
+        <div class="chips">
+          <button>What's happening in the news today?</button>
+          <button>Explain how my credit score actually works</button>
+          <button>Plan a 3-day trip to Tokyo on a budget</button>
+          <button>Give me brutally honest feedback on an idea</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="status" class="status" hidden></div>
+
+    <form id="composer">
+      <div id="attachments"></div>
+      <div class="row">
+        <label class="icon-btn" title="Attach photo">📎<input id="file" type="file" accept="image/*" multiple hidden></label>
+        <textarea id="input" rows="1" placeholder="Ask Jarvis anything…" enterkeyhint="send"></textarea>
+        <button type="button" id="mic" class="icon-btn" title="Talk">🎤</button>
+        <button type="submit" id="send" class="send" title="Send">➤</button>
+      </div>
+    </form>
+  </main>
+</div>
+
+<dialog id="memory-dialog">
+  <h2>Long-term memory</h2>
+  <p class="muted">Shared across all your devices. Tell Jarvis “remember that…” to add.</p>
+  <ul id="memory-list"></ul>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+
+<dialog id="devices-dialog">
+  <h2>Connect other devices</h2>
+  <p class="muted">Phones, laptops, TVs: open this same address in the browser and enter your access code.
+  Siri, Apple Watch, CarPlay, HomePod and the terminal use this server address and device token:</p>
+  <p><b>Server:</b> <code id="dev-url"></code></p>
+  <p><b>Token:</b> <code id="dev-token" style="word-break:break-all"></code></p>
+  <button id="copy-token" type="button">Copy token</button>
+  <p class="muted">Keep the token private: anyone holding it can use your Jarvis. Changing JARVIS_PASSWORD issues a new one.</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+
+<dialog id="siri-dialog">
+  <h2>🎙 Siri</h2>
+  <p>Say <b>“Hey Siri, Jarvis”</b>, ask anything, and keep talking. Jarvis answers out loud and listens again.
+  Say <i>“thanks”</i>, <i>“stop”</i>, or nothing to finish. Works on iPhone, iPad, Apple Watch, CarPlay, AirPods and Mac.</p>
+
+  <h3>Option 1: automatic (needs a Mac on the same Apple ID)</h3>
+  <p class="muted">Paste this into Terminal on the Mac. It builds and signs the shortcut, and iCloud copies it to your iPhone and Watch.</p>
+  <pre id="siri-mac-cmd" class="copyable"></pre>
+  <button type="button" data-copy="siri-mac-cmd">Copy command</button>
+
+  <h3>Option 2: build it on your iPhone (about 3 minutes)</h3>
+  <ol class="steps">
+    <li>Open <b>Shortcuts</b> → <b>+</b> → name it <b>Jarvis</b>.</li>
+    <li>Add <b>Repeat</b> and set it to 25 times. Put steps 3–7 inside it.</li>
+    <li>Add <b>Dictate Text</b>. Set “Stop Listening” to <i>After Pause</i>.</li>
+    <li>Add <b>Get Contents of URL</b>:
+      <ul>
+        <li>URL: <code id="siri-url" class="copyable"></code> <button type="button" data-copy="siri-url">Copy</button></li>
+        <li>Method <b>POST</b>. Add a header: key <code>Authorization</code>, value
+          <code id="siri-auth" class="copyable"></code> <button type="button" data-copy="siri-auth">Copy</button></li>
+        <li>Request Body <b>JSON</b>: add a Text field, key <code>q</code>, value <i>Dictated Text</i>.</li>
+      </ul></li>
+    <li>Add <b>Get Dictionary Value</b>: key <code>reply</code> from <i>Contents of URL</i>. Then add <b>Speak Text</b> with <i>Dictionary Value</i>.</li>
+    <li>Add another <b>Get Dictionary Value</b>: key <code>done</code> from <i>Contents of URL</i>.</li>
+    <li>Add <b>If</b> <i>Dictionary Value</i> <b>is</b> <code>yes</code> → <b>Stop This Shortcut</b>.</li>
+  </ol>
+  <h3>☀️ Morning briefing, starting when you stop your alarm</h3>
+  <p class="muted">Jarvis greets you, then covers weather, your calendar, reminders and the news that matters to you. Afterwards it keeps listening, so you can ask about anything it said.</p>
+  <ol class="steps">
+    <li>Get the <b>Good Morning</b> shortcut: option 1 above installs it too. To build it by hand instead: <b>Get Upcoming Events</b>, <b>Get Upcoming Reminders</b>,
+      <b>Get Current Location</b>, then <b>Get Contents of URL</b> POST <code id="brief-url" class="copyable"></code> <button type="button" data-copy="brief-url">Copy</button>
+      with the same Authorization header and JSON fields <code>calendar</code>, <code>reminders</code>, <code>location</code>. Then <b>Get Dictionary Value</b> <code>reply</code> → <b>Speak Text</b>.</li>
+    <li>Shortcuts → <b>Automation</b> → <b>+</b> → <b>Alarm</b> → <i>Is Stopped</i> → choose <b>Run Immediately</b> → action <b>Run Shortcut</b> → <i>Good Morning</i>.</li>
+    <li>The first time, allow Jarvis to read your Calendar, Reminders and Location.</li>
+  </ol>
+  <p class="muted">Bonus: Settings → Action Button (iPhone 15 Pro and later) → Shortcut → Jarvis, or Settings → Accessibility → Touch → Back Tap → Jarvis.
+  In the shortcut's ⓘ menu, turn on <i>Show on Apple Watch</i>.</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
